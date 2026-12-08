@@ -1170,9 +1170,13 @@ function fillProductSelect(id, values, selected='', placeholder='Seleccione...')
   el.value = selected || '';
 }
 
-function nextProductCode() {
+async function nextProductCode() {
+  const { data, error } = await sb.rpc('siguiente_codigo_producto');
+  if (!error && data) return data;
+
+  // Respaldo local: nunca reutiliza un código ya cargado.
   const used = new Set(products.map(p => String(p.codigo || '').toUpperCase()));
-  let n = 1;
+  let n = Math.max(products.length + 1, 1);
   let code = '';
   do {
     code = 'AC-' + String(n).padStart(3, '0');
@@ -1193,13 +1197,13 @@ function loadProductSelectors(p=null) {
   fillProductSelect('#prodColor', [...colorDefaults, ...uniqueValues('color')].sort((a,b)=>a.localeCompare(b,'es')), p?.color || '', 'Seleccione color');
 }
 
-function openProductModal(p=null) {
+async function openProductModal(p=null) {
   $('#productForm').reset(); pendingImage = p?.imagen_url || null;
   $('#prodId').value = p?.id || '';
   $('#modalTitle').textContent = p ? 'Editar producto' : 'Nuevo producto';
   $('#imagePreview').src = p ? imageOf(p) : (window.AC_ASSETS?.['assets/logo.png'] || 'assets/logo.png');
   loadProductSelectors(p);
-  $('#prodCode').value = p?.codigo || nextProductCode();
+  $('#prodCode').value = p?.codigo || await nextProductCode();
   $('#prodName').value = p?.nombre || '';
   $('#prodBuy').value = p?.precio_compra || 0;
   $('#prodSell').value = p?.precio_venta || '';
